@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quadre de Comandament - Contractació Pública SVDH</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+        
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .filters {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .filter-group label {
+            display: block;
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .filter-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .kpi-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        
+        .kpi-card h3 {
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-card.danger .kpi-value { color: #e74c3c; }
+        .kpi-card.warning .kpi-value { color: #f39c12; }
+        .kpi-card.success .kpi-value { color: #27ae60; }
+        .kpi-card.info .kpi-value { color: #3498db; }
+        
+        .kpi-subtitle {
+            font-size: 12px;
+            color: #95a5a6;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .chart-card h3 {
+            font-size: 16px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .table-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        
+        .table-card h3 {
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        thead th {
+            background: #f8f9fa;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            color: #2c3e50;
+            border-bottom: 2px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+        }
+        
+        tbody td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .status-crític {
+            background: #fee;
+            color: #c00;
+        }
+        
+        .status-alerta {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-vigent {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-vençut {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 Quadre de Comandament Executiu - Contractació Pública</h1>
+            <p>Ajuntament de Sant Vicenç dels Horts | Actualitzat: 6 de febrer de 2026</p>
+        </div>
+        
+        <!-- Filtres -->
+        <div class="filters">
+            <div class="filter-group">
+                <label>Departament</label>
+                <select id="filterDepartment">
+                    <option value="">Tots els departaments</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Estat d'Alerta</label>
+                <select id="filterStatus">
+                    <option value="">Tots els estats</option>
+                    <option value="🔴 CRÍTIC">🔴 Crític</option>
+                    <option value="🔴 VENÇUT">🔴 Vençut</option>
+                    <option value="🟡 ALERTA">🟡 Alerta</option>
+                    <option value="🟢 VIGENT">🟢 Vigent</option>
+                    <option value="SENSE DATA">Sense data</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Import mínim</label>
+                <select id="filterImport">
+                    <option value="0">Tots</option>
+                    <option value="10000">≥ 10.000 €</option>
+                    <option value="50000">≥ 50.000 €</option>
+                    <option value="100000">≥ 100.000 €</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card info">
+                <h3>Import Total Gestionat</h3>
+                <div class="kpi-value" id="kpiTotal">2.272.203 €</div>
+                <div class="kpi-subtitle">154 contractes actius</div>
+            </div>
+            
+            <div class="kpi-card danger">
+                <h3>Contractes Crítics</h3>
+                <div class="kpi-value" id="kpiCritic">8</div>
+                <div class="kpi-subtitle">Venciment < 30 dies</div>
+            </div>
+            
+            <div class="kpi-card warning">
+                <h3>Contractes en Alerta</h3>
+                <div class="kpi-value" id="kpiAlert">36</div>
+                <div class="kpi-subtitle">Venciment 1-6 mesos</div>
+            </div>
+            
+            <div class="kpi-card success">
+                <h3>Estalvi Estimat</h3>
+                <div class="kpi-value" id="kpiSavings">227.220 €</div>
+                <div class="kpi-subtitle">10% objectiu (PBL vs. Adj.)</div>
+            </div>
+        </div>
+        
+        <!-- Gràfics -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Distribució per Estat d'Alerta</h3>
+                <canvas id="chartStatus"></canvas>
+            </div>
+            
+            <div class="chart-card">
+                <h3>Top 10 Departaments per Import</h3>
+                <canvas id="chartDepartments"></canvas>
+            </div>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Evolució Temporal de Venciments</h3>
+                <canvas id="chartTimeline"></canvas>
+            </div>
+            
+            <div class="chart-card">
+                <h3>Import per Tipus de Contracte</h3>
+                <canvas id="chartTypes"></canvas>
+            </div>
+        </div>
+        
+        <!-- Taula de contractes crítics -->
+        <div class="table-card">
+            <h3>🚨 Contractes que Requereixen Atenció Immediata</h3>
+            <table id="criticalTable">
+                <thead>
+                    <tr>
+                        <th>Codi</th>
+                        <th>Objecte</th>
+                        <th>Departament</th>
+                        <th>Venciment</th>
+                        <th>Dies</th>
+                        <th>Import</th>
+                        <th>Estat</th>
+                    </tr>
+                </thead>
+                <tbody id="criticalTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        // Dades dels contractes (carregades dinàmicament)
+        const contractesData = [
+            {"codi":"CTON2020000029","objecte":"servei de prevenció aliè de riscos laborals i de vigilància de la salut de l'Ajuntament","departament":"Recursos Humans","venciment":"2024-05-14","dies":-633,"import":null,"estat":"🔴 VENÇUT"},
+            {"codi":"CTON2021000015","objecte":"Contracte de servei d'operadors de comunicacions per a la policia local","departament":"Seguretat Ciutadana","venciment":"2025-12-17","dies":-51,"import":6164.00,"estat":"🔴 VENÇUT"},
+            {"codi":"CTNS2023000001","objecte":"contracte del servei per a l'ampliació i el reforçament de les accions de prevenció i detecció a les escoles de 1r cicle d'educació infantil (de 0 a 3 anys) de Sant Vicenç dels Horts","departament":"Educació","venciment":"2026-01-16","dies":-21,"import":7500.00,"estat":"🔴 VENÇUT"},
+            {"codi":"CTON2021000029","objecte":"servei tècnic de so de Ràdio Sant Vicenç","departament":"Imatge i Comunicació","venciment":"2026-02-10","dies":4,"import":16104.00,"estat":"🔴 CRÍTIC"},
+            {"codi":"CTON2020000014","objecte":"contracte de serveis de delegat/da de Protecció","departament":"Secretaria","venciment":"2026-02-13","dies":7,"import":null,"estat":"🔴 CRÍTIC"},
+            {"codi":"CTON2021000023","objecte":"servei per a la gestió del servei d'agents cívics/ques de l'Ajuntament.","departament":"Participació","venciment":"2026-02-14","dies":8,"import":null,"estat":"🔴 CRÍTIC"},
+            {"codi":"CTON2020000014","objecte":"serveis de manteniment preventiu, correctiu i normatiu dels sistemes d'alarmes d'intrusió i incendis, i connexió amb centrals receptores d'alarmes dels edificis municipals de l'Ajuntament","departament":"Espai públic i Serveis Municipals","venciment":"2026-02-17","dies":11,"import":null,"estat":"🔴 CRÍTIC"},
+            {"codi":"CTRE2022000003","objecte":"contracte en modalitat de serveis per a la gestió i explotació del servei d'escola-bressol municipal l'Alegria","departament":"Educació","venciment":"2026-02-25","dies":19,"import":null,"estat":"🔴 CRÍTIC"}
+        ];
+        
+        // Renderitzar taula de contractes crítics
+        function renderCriticalTable(data = contractesData) {
+            const tbody = document.getElementById('criticalTableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach(contract => {
+                const row = document.createElement('tr');
+                const importText = contract.import ? `${contract.import.toLocaleString('ca-ES')} €` : 'N/D';
+                const statusClass = contract.estat.includes('VENÇUT') ? 'status-vençut' : 
+                                   contract.estat.includes('CRÍTIC') ? 'status-crític' : 
+                                   contract.estat.includes('ALERTA') ? 'status-alerta' : 'status-vigent';
+                
+                row.innerHTML = `
+                    <td><strong>${contract.codi}</strong></td>
+                    <td>${contract.objecte.substring(0, 80)}${contract.objecte.length > 80 ? '...' : ''}</td>
+                    <td>${contract.departament}</td>
+                    <td>${contract.venciment}</td>
+                    <td>${contract.dies}</td>
+                    <td>${importText}</td>
+                    <td><span class="status-badge ${statusClass}">${contract.estat}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // Gràfic d'estat d'alerta
+        const ctxStatus = document.getElementById('chartStatus').getContext('2d');
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['🟢 Vigent', '🟡 Alerta', '🔴 Crític', '🔴 Vençut', 'Sense Data'],
+                datasets: [{
+                    data: [74, 36, 5, 3, 36],
+                    backgroundColor: ['#27ae60', '#f39c12', '#e74c3c', '#c0392b', '#95a5a6'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gràfic de departaments
+        const ctxDepartments = document.getElementById('chartDepartments').getContext('2d');
+        new Chart(ctxDepartments, {
+            type: 'bar',
+            data: {
+                labels: ['Espai Públic', 'Esports', 'Imatge', 'Seguretat', 'Salut', 'Habitatge', 'Promoció Eco.', 'Feminisme'],
+                datasets: [{
+                    label: 'Import (€)',
+                    data: [1647078, 209487, 156067, 68949, 40193, 31933, 30460, 18855],
+                    backgroundColor: '#667eea',
+                    borderColor: '#764ba2',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString('ca-ES') + ' €';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Gràfic temporal
+        const ctxTimeline = document.getElementById('chartTimeline').getContext('2d');
+        new Chart(ctxTimeline, {
+            type: 'line',
+            data: {
+                labels: ['Gen 26', 'Feb 26', 'Mar 26', 'Abr 26', 'Mai 26', 'Jun 26', 'Jul 26', 'Ago 26'],
+                datasets: [{
+                    label: 'Contractes que vencen',
+                    data: [1, 7, 12, 15, 8, 6, 4, 3],
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+        
+        // Gràfic de tipus de contracte
+        const ctxTypes = document.getElementById('chartTypes').getContext('2d');
+        new Chart(ctxTypes, {
+            type: 'pie',
+            data: {
+                labels: ['Serveis', 'Obres', 'Subministraments', 'Concessions'],
+                datasets: [{
+                    data: [65, 20, 10, 5],
+                    backgroundColor: ['#3498db', '#e74c3c', '#f39c12', '#9b59b6'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Poblar filtres de departament
+        const departments = [...new Set(contractesData.map(c => c.departament))].sort();
+        const selectDept = document.getElementById('filterDepartment');
+        departments.forEach(dept => {
+            const option = document.createElement('option');
+            option.value = dept;
+            option.textContent = dept;
+            selectDept.appendChild(option);
+        });
+        
+        // Event listeners per filtres
+        document.getElementById('filterDepartment').addEventListener('change', applyFilters);
+        document.getElementById('filterStatus').addEventListener('change', applyFilters);
+        document.getElementById('filterImport').addEventListener('change', applyFilters);
+        
+        function applyFilters() {
+            const deptFilter = document.getElementById('filterDepartment').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+            const importFilter = parseFloat(document.getElementById('filterImport').value);
+            
+            let filtered = contractesData.filter(contract => {
+                const deptMatch = !deptFilter || contract.departament === deptFilter;
+                const statusMatch = !statusFilter || contract.estat === statusFilter;
+                const importMatch = !contract.import || contract.import >= importFilter;
+                return deptMatch && statusMatch && importMatch;
+            });
+            
+            renderCriticalTable(filtered);
+            
+            // Actualitzar KPIs
+            document.getElementById('kpiCritic').textContent = filtered.filter(c => c.estat.includes('CRÍTIC')).length;
+        }
+        
+        // Render inicial
+        renderCriticalTable();
+    </script>
+</body>
+</html>
